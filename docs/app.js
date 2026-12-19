@@ -82,6 +82,7 @@ document.addEventListener('keydown',e=>{
   if(k==='MediaPlayPause'||k==='MediaPlay'||k==='MediaPause'||k==='p'){window.tvPause();return}
   if(k==='m'){toggleSound()}
 });
+window.tvKey=function(k){ac();if(k==='ok'){const c=cur();if(c&&!c.disabled)c.click();else if(!c)focusFirst();return}move(k)};
 document.addEventListener('click',e=>{const f=e.target.closest('.f');if(f&&!f.classList.contains('focus'))setFocus(f,true)},true);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&!b.disabled){SFX.ok();ACT[b.dataset.act](b)}});
 
@@ -115,7 +116,9 @@ const ACT={
  play:()=>{const g=store.get('sj-game',null);if(g&&g.phase&&g.phase!=='done'){ask('عندك لعبة ما خلصت','تبي تكمّلها؟','إيه، كمّل',()=>{G=g;resume()},'لا، جديدة');const d=layerTop();d.querySelector('#n').onclick=()=>{SFX.ok();closeOv(d);newGame()}}else newGame()},
  resetSeen:()=>ask('ترجع كل الأسئلة جديدة؟','ممكن تتكرر أسئلة طلعت قبل.','إيه، رجّعها',()=>{SEEN={};saveSeen();SCR.settings.enter()}),
  splitter:()=>splitter(),
- toCats:()=>{G.phase='cats';saveG();show('cats')},
+ toCats:()=>{G.teams.slice(0,G.n).forEach(t=>{const ks=shuffle(Object.keys(HELP).filter(k=>!t.helps[k]));while(Object.keys(t.helps).length<3)t.helps[ks.pop()]=1});G.phase='cats';saveG();show('cats')},
+ update:()=>startUpdate(),
+ checkUpd:()=>checkUpdate(true),
  spin:()=>spin(),
  pause:()=>pause(),
  newDare:()=>{$('dareText').textContent=DARES[Math.floor(Math.random()*DARES.length)];G.dare=$('dareText').textContent;saveG()},
@@ -145,7 +148,7 @@ const SCR={
 /* ---------------- teams ---------------- */
 function newGame(){
   const used=new Set();const pick=()=>{let n;do{n=NAMES[Math.floor(Math.random()*8)]}while(used.has(n));used.add(n);return n};
-  G={phase:'teams',n:2,teams:[0,1,2,3].map(i=>({name:pick(),color:COLORS[i][0],dark:COLORS[i][1],icon:ICONS[i],helps:{}})),picks:[],seventh:null,board:{},used:{},scores:[0,0,0,0],turn:0,hist:[],stats:{cat:{},streak:[0,0,0,0],best:{t:-1,n:0},lucky:null,correct:[0,0,0,0]},lucky:null};
+  G={phase:'teams',n:2,teams:[0,1,2,3].map(i=>({name:pick(),color:COLORS[i][0],dark:COLORS[i][1],icon:ICONS[i],helps:Object.fromEntries(shuffle(Object.keys(HELP)).slice(0,3).map(k=>[k,1]))})),picks:[],seventh:null,board:{},used:{},scores:[0,0,0,0],turn:0,hist:[],stats:{cat:{},streak:[0,0,0,0],best:{t:-1,n:0},lucky:null,correct:[0,0,0,0]},lucky:null};
   saveG();show('teams');
 }
 function renderTeams(){
@@ -163,17 +166,17 @@ function renderTeams(){
   g.querySelectorAll('[data-icon]').forEach(b=>{if(+b.dataset.icon>=G.n){b.classList.remove('f');return}b.onclick=()=>{const t=G.teams[+b.dataset.icon];t.icon=ICONS[(ICONS.indexOf(t.icon)+1)%ICONS.length];saveG();renderTeams();setFocus($('teamGrid').querySelector(`[data-icon="${b.dataset.icon}"]`),true)}});
   g.querySelectorAll('[data-name]').forEach(b=>{if(+b.dataset.name>=G.n){b.classList.remove('f');return}b.onclick=()=>namePicker(+b.dataset.name)});
   g.querySelectorAll('[data-help]').forEach(b=>{const [i,k]=b.dataset.help.split(':');if(+i>=G.n){b.classList.remove('f');return}b.onclick=()=>{const h=G.teams[+i].helps;if(h[k])delete h[k];else if(Object.keys(h).length<3)h[k]=1;else{toast('كل فريق يختار ٣ وسائل بس');return}SFX.ok();saveG();renderTeams();setFocus($('teamGrid').querySelector(`[data-help="${i}:${k}"]`),true)}});
-  const ready=G.teams.slice(0,G.n).every(t=>Object.keys(t.helps).length===3);
-  const nx=$('teams').querySelector('[data-act="toCats"]');nx.disabled=!ready;nx.textContent=ready?'التالي ←':'اختاروا ٣ وسائل لكل فريق';
+  const nx=$('teams').querySelector('[data-act="toCats"]');nx.disabled=false;nx.textContent='التالي ←';
 }
 function toast(t){const d=overlay(`<h2>${t}</h2><button class="btn primary f" data-auto>تمام</button>`);d.querySelector('button').onclick=()=>closeOv(d)}
 function namePicker(i){
   const taken=G.teams.slice(0,G.n).map(t=>t.name);
   const d=overlay(`<h2>اختر اسم الفريق</h2><div class="row gap12">${NAMES.map(n=>`<button class="btn sm f" ${taken.includes(n)&&n!==G.teams[i].name?'disabled':''} data-v="${esc(n)}">${esc(n)}</button>`).join('')}</div><button class="btn f" id="kbBtn">اكتب اسم بنفسك</button>`);
   d.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{G.teams[i].name=b.dataset.v;saveG();closeOv(d);renderTeams();setFocus($('teamGrid').querySelector(`[data-name="${i}"]`),true)});
-  d.querySelector('#kbBtn').onclick=()=>{closeOv(d);keyboard('اسم الفريق',G.teams[i].name,v=>{if(v.trim()){G.teams[i].name=v.trim().slice(0,16);saveG()}renderTeams();setFocus($('teamGrid').querySelector(`[data-name="${i}"]`),true)})};
+  d.querySelector('#kbBtn').onclick=()=>{closeOv(d);keyboard('اسم الفريق',G.teams[i].name,v=>{if(v&&v.trim()){G.teams[i].name=v.trim().slice(0,16);saveG()}renderTeams();setFocus($('teamGrid').querySelector(`[data-name="${i}"]`),true)})};
 }
 function keyboard(title,val,done){
+  if(window.Android&&Android.prompt){window.tvText=v=>{window.tvText=null;done(v)};Android.prompt(title,val||'');return}
   const L='ض ص ث ق ف غ ع ه خ ح ج ش س ي ب ل ا ت ن م ك ط ئ ء ؤ ر ى ة و ز ظ د ذ أ إ آ'.split(' ');
   let v=val||'';const d=overlay(`<h2>${title}</h2><div class="field" id="kv"></div><div class="kb">${L.map(c=>`<button class="f" data-k="${c}">${c}</button>`).join('')}<button class="f" data-k=" " style="grid-column:span 4">مسافة</button><button class="f" data-k="del" style="grid-column:span 3">مسح</button><button class="f" data-k="ok" style="grid-column:span 3;background:var(--o);color:#fff">تم</button></div>`);
   const upd=()=>d.querySelector('#kv').textContent=v||' ';upd();
@@ -185,7 +188,7 @@ function splitter(){
     d.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{players.splice(+b.dataset.rm,1);G.players=players;saveG();draw();focusFirst('#add')})};
   const d=overlay(`<h2>قسّملي الفرق</h2><p class="mute">أضف أسماء اللاعبين، والتطبيق يوزّعهم على ${ar(G.n)} فرق عشوائيًا</p><div class="chips" id="pl"></div><div class="row gap16"><button class="btn f" id="add" data-auto>إضافة لاعب</button><button class="btn primary f" id="go">وزّع</button><button class="btn f" id="cl">رجوع</button></div><div id="res" class="row gap16"></div>`);
   draw();
-  d.querySelector('#add').onclick=()=>keyboard('اسم اللاعب','',v=>{if(v.trim()){players.push(v.trim());G.players=players;saveG()}draw();focusFirst('#add')});
+  d.querySelector('#add').onclick=()=>keyboard('اسم اللاعب','',v=>{if(v&&v.trim()){players.push(v.trim());G.players=players;saveG()}draw();focusFirst('#add')});
   d.querySelector('#cl').onclick=()=>closeOv(d);
   d.querySelector('#go').onclick=()=>{if(players.length<G.n){toast('أضف لاعبين أكثر من عدد الفرق');return}SFX.correct();const sh=shuffle(players),out=G.teams.slice(0,G.n).map(()=>[]);sh.forEach((p,i)=>out[i%G.n].push(p));
     d.querySelector('#res').innerHTML=out.map((l,i)=>`<div class="card" style="padding:14px 20px;border-color:${G.teams[i].color}"><b style="color:${G.teams[i].color};font-size:30px">${esc(G.teams[i].name)}</b><div style="font-size:26px">${l.map(esc).join('، ')}</div></div>`).join('')};
@@ -372,5 +375,30 @@ function resume(){if(G.phase==='teams')show('teams');else if(G.phase==='cats')sh
 
 /* boot */
 show('splash','[data-act="play"]');
+/* ---------------- in-app update ---------------- */
+const REPO='no6fsh-boop/sual-wa-jawab';let UPD=null;
+function myVer(){try{return window.Android&&Android.version?Android.version():0}catch(e){return 0}}
+function checkUpdate(manual){
+  const v=myVer();if($('verInfo'))$('verInfo').textContent=v?`نسختك: ١.٠.${ar(v)} · جاري التحقق…`:'التحديث يشتغل داخل تطبيق التلفزيون';
+  if(!v)return;
+  fetch(`https://api.github.com/repos/${REPO}/releases/latest`,{cache:'no-store'}).then(r=>r.json()).then(j=>{
+    const n=+String(j.tag_name||'').split('.').pop()||0;const a=(j.assets||[]).find(x=>/\.apk$/.test(x.name));
+    if(n>v&&a){UPD={n,url:a.browser_download_url};$('updBtn').style.display='';if($('verInfo'))$('verInfo').textContent=`نسختك ١.٠.${ar(v)} · فيه نسخة جديدة ١.٠.${ar(n)}`;if(manual)startUpdate()}
+    else{UPD=null;$('updBtn').style.display='none';if($('verInfo'))$('verInfo').textContent=`نسختك ١.٠.${ar(v)} · هذي آخر نسخة`;if(manual)toast('عندك آخر نسخة ✓')}
+  }).catch(()=>{if($('verInfo'))$('verInfo').textContent='تعذّر التحقق، تأكد من الإنترنت';if(manual)toast('تعذّر التحقق، تأكد من الإنترنت')});
+}
+function startUpdate(){
+  if(!UPD){checkUpdate(true);return}
+  const d=overlay(`<h2>تحديث إلى ١.٠.${ar(UPD.n)}</h2><p id="upTxt">جاري التحميل…</p><div class="upbar"><i id="upBar"></i></div><button class="btn f" data-auto id="upX">إخفاء</button>`);
+  d.querySelector('#upX').onclick=()=>closeOv(d);
+  window.tvUpdate=p=>{const t=d.querySelector('#upTxt'),b=d.querySelector('#upBar');if(!t)return;
+    if(typeof p==='number'){b.style.width=p+'%';t.textContent=`جاري التحميل… ${ar(p)}٪`}
+    else if(p==='done'){b.style.width='100%';t.textContent='اضغط «تثبيت» في الشاشة اللي بتطلع'}
+    else if(p==='perm'){t.textContent='فعّل «السماح من هذا المصدر» لتطبيق سؤال وجواب، وبعدين ارجع واضغط تحديث مرة ثانية'}
+    else t.textContent='صار خطأ في التحميل، جرّب مرة ثانية'};
+  Android.update(UPD.url);
+}
+window.tvResumeApp=()=>{};
+setTimeout(()=>checkUpdate(false),1500);
 let first=true;document.addEventListener('keydown',()=>{if(first){first=false;SFX.jingle()}},{once:true});
 })();

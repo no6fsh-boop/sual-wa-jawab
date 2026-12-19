@@ -151,3 +151,6 @@ h2{font-size:40px}h3{font-size:34px}
 .stats b{color:var(--o)}
 .burst{position:absolute;pointer-events:none;z-index:30}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.btn.upd{background:#3cc46b;border-color:#3cc46b;color:#fff;animation:pulse 1.4s infinite}@keyframes pulse{50%{transform:scale(1.06)}}
+.upbar{height:28px;border-radius:14px;background:rgba(127,127,127,.25);overflow:hidden;width:720px;margin:20px auto}.upbar i{display:block;height:100%;background:#3cc46b;width:0;transition:width .2s}
