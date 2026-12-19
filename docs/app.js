@@ -206,7 +206,7 @@ function spin(){
   const w=$('wheel');w.style.transform=`rotate(${1440+Math.floor(Math.random()*360)}deg)`;$('startBtn').disabled=true;
   let t=0;const iv=setInterval(()=>{SFX.spin();if(++t>28)clearInterval(iv)},110);
   setTimeout(()=>{SFX.correct();$('seventh').innerHTML=`<div class="card">${art(c7,100)}<div style="font-size:38px;font-weight:800">${esc(c7)}</div></div>`;
-    G.seventh=c7;dealBoard();G.phase='board';saveG();setTimeout(()=>{w.style.transform='';show('board')},1800)},3300);
+    G.seventh=c7;dealBoard();G.phase='board';saveG();setTimeout(()=>{w.style.transform='';show('board','.cell:not(.used)')},1800)},3300);
 }
 function freeAt(c,l,except){const idx=BANK[c].map((q,i)=>q.l===l?i:-1).filter(i=>i>=0);let f=idx.filter(i=>!SEEN[c+'#'+i]&&!except.includes(i));
   if(f.length<1){idx.forEach(i=>delete SEEN[c+'#'+i]);f=idx.filter(i=>!except.includes(i))}return shuffle(f)}
@@ -326,7 +326,7 @@ function finish(w,msg,extra){
   $('qMsg').textContent=msg+(w<0?` · الجواب: ${Q.q.a}`:'');saveG();updQ();drawT();
   setTimeout(()=>focusFirst('#stealBtn'),40);
 }
-function nextTurn(){G.turn=(Q.owner+1)%G.n;Q=null;saveG();show('board');setTimeout(()=>{const f=$('boardGrid').querySelector('.cell:not(.used)');if(f)setFocus(f,true)},40)}
+function nextTurn(){G.turn=(Q.owner+1)%G.n;Q=null;saveG();show('board','.cell:not(.used)')}
 function pause(){if(layerTop())return;paused=true;const d=overlay(`<h2>اللعبة متوقفة</h2><p class="mute">خذوا راحتكم، الوقت واقف</p><div class="row gap16"><button class="btn primary f" data-auto id="r">كمّل</button><button class="btn f" id="h">القائمة الرئيسية</button></div>`,{onClose:()=>{paused=false}});
   d.querySelector('#r').onclick=()=>closeOv(d);d.querySelector('#h').onclick=()=>{d._close=null;closeOv(d);paused=false;clearInterval(timer);show('splash')}}
 
@@ -368,7 +368,7 @@ function endGame(){
 }
 
 /* ---------------- resume ---------------- */
-function resume(){if(G.phase==='teams')show('teams');else if(G.phase==='cats')show('cats');else if(G.phase==='board')show('board');else if(G.phase==='final'){show('final');drawFinal()}else newGame()}
+function resume(){if(G.phase==='teams')show('teams');else if(G.phase==='cats')show('cats');else if(G.phase==='board')show('board','.cell:not(.used)');else if(G.phase==='final'){show('final');drawFinal()}else newGame()}
 
 /* boot */
 show('splash','[data-act="play"]');
