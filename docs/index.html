@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>سؤال وجواب</title>
+<meta name="claude:search" content="لعبة أسئلة جماعية للتلفزيون بين فريقين إلى أربعة فرق، تتحكم فيها بالريموت. كل فريق يختار فئات والتطبيق يضيف فئة سابعة عشوائية، ولكل سؤال أربعة خيارات ومؤقت وسرقة ووسائل مساعدة وجولة أخيرة بالمراهنة. تصميم مرح ببطاقات فئات مرسومة وأربعة ثيمات.">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage">
+
+<!-- SPLASH -->
+<section class="screen" id="splash">
+  <div class="splash-art" id="splashArt"></div>
+  <h1 class="big-logo">سؤال <span>و</span>جواب</h1>
+  <p class="tag">٧ فئات · ٤٢ سؤال · فرق تتحدى</p>
+  <div class="row center gap24 mt40">
+    <button class="btn primary xl f" data-act="play">العب</button>
+    <button class="btn f" data-act="guide">طريقة اللعب</button>
+    <button class="btn f" data-act="history">ألعابي السابقة</button>
+    <button class="btn f" data-act="settings">الإعدادات</button>
+  </div>
+  <p class="foot" id="qcount"></p>
+</section>
+
+<!-- GUIDE -->
+<section class="screen" id="guide">
+  <header class="top"><div class="logo"><i>؟</i>سؤال وجواب</div><h2>طريقة اللعب</h2><button class="btn f" data-act="home">رجوع</button></header>
+  <div class="guide" id="guideBody"></div>
+</section>
+
+<!-- SETTINGS -->
+<section class="screen" id="settings">
+  <header class="top"><div class="logo"><i>؟</i>سؤال وجواب</div><h2>الإعدادات</h2><button class="btn f" data-act="home">رجوع</button></header>
+  <div class="panel">
+    <h3>لون الخلفية</h3>
+    <div class="row gap20" id="themes"></div>
+    <h3>الصوت</h3>
+    <div class="row gap20"><button class="btn f" id="soundBtn" data-act="sound"></button></div>
+    <h3>الأسئلة</h3>
+    <div class="row gap20"><button class="btn f" data-act="resetSeen">رجّع كل الأسئلة جديدة</button><span class="mute" id="seenInfo"></span></div>
+  </div>
+</section>
+
+<!-- HISTORY -->
+<section class="screen" id="history">
+  <header class="top"><div class="logo"><i>؟</i>سؤال وجواب</div><h2>ألعابي السابقة</h2><button class="btn f" data-act="home">رجوع</button></header>
+  <div class="panel" id="histBody"></div>
+</section>
+
+<!-- TEAMS -->
+<section class="screen" id="teams">
+  <header class="top"><div class="logo"><i>؟</i>سؤال وجواب</div><h2>الفرق</h2>
+    <div class="row gap12 middle">عدد الفرق <span id="tcount" class="row gap8"></span></div></header>
+  <div class="team-grid" id="teamGrid"></div>
+  <div class="row gap24 px50 mt24">
+    <button class="btn f grow" data-act="splitter">قسّملي الفرق: اكتب أسماء اللاعبين والتطبيق يوزّعهم</button>
+    <button class="btn primary xl f" data-act="toCats">التالي ←</button>
+  </div>
+  <div class="hint">◀ ▶ ▲ ▼ تنقل · OK اختيار · رجوع</div>
+</section>
+
+<!-- CATEGORIES -->
+<section class="screen" id="cats">
+  <header class="top"><div class="logo"><i>؟</i>سؤال وجواب</div><h2>اختر الفئات</h2><div id="pickWho" class="row gap12"></div></header>
+  <div class="row gap30 px50 mt24">
+    <div class="cat-grid grow" id="catGrid"></div>
+    <aside class="wheel-box">
+      <h3>الفئة السابعة</h3><p class="mute">يختارها التطبيق بعد ما تخلصون</p>
+      <div class="wheel-wrap"><svg id="wheel" viewBox="0 0 200 200"></svg><b class="pin"></b></div>
+      <div id="seventh" class="seventh"></div>
+      <button class="btn primary f mt20" id="startBtn" data-act="spin">ابدأ اللعبة</button>
+    </aside>
+  </div>
+  <div class="hint">◀ ▶ ▲ ▼ تنقل · OK اختيار · رجوع</div>
+</section>
+
+<!-- BOARD -->
+<section class="screen" id="board">
+  <header class="top"><div id="scores" class="row gap16"></div><div class="row gap12 middle"><button class="btn sm f" data-act="pause">إيقاف</button><button class="btn sm f" id="muteBtn" data-act="sound"></button><div class="logo small"><i>؟</i>سؤال وجواب</div></div></header>
+  <div class="board" id="boardGrid"></div>
+  <div class="hint">◀ ▶ ▲ ▼ تنقل · OK فتح السؤال · ⏯ إيقاف · رجوع القائمة</div>
+</section>
+
+<!-- QUESTION -->
+<section class="screen" id="question">
+  <header class="top">
+    <div class="row gap12 middle" id="qTurn"></div>
+    <div class="row gap12 middle" id="qCat"></div>
+    <div class="row gap10" id="qHelps"></div>
+  </header>
+  <div class="row gap40 px60 mt30 qtop">
+    <div class="qcard grow"><div id="qText"></div><div id="qImg"></div></div>
+    <div class="timer"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" class="tbg"/><circle cx="50" cy="50" r="44" class="tfg" id="tArc"/></svg><b id="tNum">٦٠</b></div>
+  </div>
+  <div class="opts px60" id="opts"></div>
+  <div class="row between px60 mt20 middle">
+    <div id="qMsg" class="msg"></div>
+    <button class="btn danger f" id="stealBtn">اسرق السؤال</button>
+  </div>
+  <div class="bigcount" id="bigCount"></div>
+  <div class="hint">◀ ▶ ▲ ▼ اختيار الجواب · OK مرتين للتأكيد · ⏯ إيقاف</div>
+</section>
+
+<!-- FINAL ROUND -->
+<section class="screen" id="final">
+  <header class="top"><div class="logo"><i>؟</i>سؤال وجواب</div><h2>الجولة الأخيرة</h2><div></div></header>
+  <div class="panel" id="finalBody"></div>
+</section>
+
+<!-- WINNER -->
+<section class="screen" id="winner">
+  <svg id="conf" class="conf" viewBox="0 0 1920 1080"></svg>
+  <div class="win-grid">
+    <div class="center"><h1 class="win-title" id="winTitle"></h1><div class="podium" id="podium"></div></div>
+    <div class="col gap24 middle">
+      <div class="card dare"><h3>تحدي الخاسر</h3><p class="mute" id="dareTeam"></p><p class="dare-text" id="dareText"></p><button class="btn sm f" data-act="newDare">تحدي ثاني</button></div>
+      <div class="card stats" id="stats"></div>
+      <div class="row gap16"><button class="btn primary f grow" data-act="again">لعبة جديدة</button><button class="btn f grow" data-act="history">ألعابي السابقة</button></div>
+    </div>
+  </div>
+</section>
+
+</div>
+<div id="layer"></div>
+<script src="data.js"></script>
+<script src="art.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
