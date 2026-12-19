@@ -59,8 +59,13 @@
   <header class="top"><div class="logo"><i>؟</i>سؤال وجواب</div><h2>الفرق</h2>
     <div class="row gap12 middle">عدد الفرق <span id="tcount" class="row gap8"></span></div></header>
   <div class="team-grid" id="teamGrid"></div>
-  <div class="row gap24 px50 mt24">
-    <button class="btn f grow" data-act="splitter">قسّملي الفرق: اكتب أسماء اللاعبين والتطبيق يوزّعهم</button>
+  <div class="players px50 mt20">
+    <div class="ptitle">اللاعبين <span class="mute" id="pcount"></span></div>
+    <div class="pchips" id="pchips"></div>
+    <button class="btn f padd" data-act="addPlayer">+ أضف اسم</button>
+    <button class="btn f pwheel" data-act="wheelSplit">🎡 عجلة التقسيم</button>
+  </div>
+  <div class="row gap24 px50 mt20" style="justify-content:flex-end">
     <button class="btn primary xl f" data-act="toCats">التالي ←</button>
   </div>
   <div class="hint">◀ ▶ ▲ ▼ تنقل · OK اختيار · رجوع</div>

@@ -115,7 +115,9 @@ const ACT={
  sound:()=>toggleSound(),
  play:()=>{const g=store.get('sj-game',null);if(g&&g.phase&&g.phase!=='done'){ask('عندك لعبة ما خلصت','تبي تكمّلها؟','إيه، كمّل',()=>{G=g;resume()},'لا، جديدة');const d=layerTop();d.querySelector('#n').onclick=()=>{SFX.ok();closeOv(d);newGame()}}else newGame()},
  resetSeen:()=>ask('ترجع كل الأسئلة جديدة؟','ممكن تتكرر أسئلة طلعت قبل.','إيه، رجّعها',()=>{SEEN={};saveSeen();SCR.settings.enter()}),
- splitter:()=>splitter(),
+ splitter:()=>wheelSplit(),
+ addPlayer:()=>addPlayer(),
+ wheelSplit:()=>wheelSplit(),
  toCats:()=>{G.teams.slice(0,G.n).forEach(t=>{const ks=shuffle(Object.keys(HELP).filter(k=>!t.helps[k]));while(Object.keys(t.helps).length<3)t.helps[ks.pop()]=1});G.phase='cats';saveG();show('cats')},
  update:()=>startUpdate(),
  checkUpd:()=>checkUpdate(true),
@@ -158,6 +160,7 @@ function renderTeams(){
     <div class="head" style="background:${t.color}"><button class="f" data-icon="${i}" title="غيّر الشعار">${av(t,130)}</button></div>
     <div class="body"><div class="mute" style="font-size:22px">الفريق ${['الأول','الثاني','الثالث','الرابع'][i]}</div>
      <button class="nm f" data-name="${i}">${esc(t.name)}</button>
+     <div class="roster" style="color:${t.color}">${(G.roster&&G.roster[i]&&G.roster[i].length)?G.roster[i].map(esc).join('، '):''}</div>
      <div class="chips">${ICONS.map(k=>`<span class="ico ${k===t.icon?'on':''}" style="${k===t.icon?'background:'+t.color:''}"><svg viewBox="0 0 24 24">${TEAM_ICONS[k]}</svg></span>`).join('')}</div>
      <div class="mute" style="font-size:22px">وسائل المساعدة (${ar(Object.keys(t.helps).length)}/٣)</div>
      <div class="chips">${Object.keys(HELP).map(k=>`<button class="chip f ${t.helps[k]?'on':''}" style="${t.helps[k]?'background:'+t.color:''}" data-help="${i}:${k}">${HELP[k]}</button>`).join('')}</div>
@@ -167,6 +170,7 @@ function renderTeams(){
   g.querySelectorAll('[data-name]').forEach(b=>{if(+b.dataset.name>=G.n){b.classList.remove('f');return}b.onclick=()=>namePicker(+b.dataset.name)});
   g.querySelectorAll('[data-help]').forEach(b=>{const [i,k]=b.dataset.help.split(':');if(+i>=G.n){b.classList.remove('f');return}b.onclick=()=>{const h=G.teams[+i].helps;if(h[k])delete h[k];else if(Object.keys(h).length<3)h[k]=1;else{toast('كل فريق يختار ٣ وسائل بس');return}SFX.ok();saveG();renderTeams();setFocus($('teamGrid').querySelector(`[data-help="${i}:${k}"]`),true)}});
   const nx=$('teams').querySelector('[data-act="toCats"]');nx.disabled=false;nx.textContent='التالي ←';
+  renderPlayers();
 }
 function toast(t){const d=overlay(`<h2>${t}</h2><button class="btn primary f" data-auto>تمام</button>`);d.querySelector('button').onclick=()=>closeOv(d)}
 function namePicker(i){
@@ -182,16 +186,52 @@ function keyboard(title,val,done){
   const upd=()=>d.querySelector('#kv').textContent=v||' ';upd();
   d.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k;SFX.move();if(k==='del')v=v.slice(0,-1);else if(k==='ok'){closeOv(d);done(v);return}else if(v.length<24)v+=k;upd()});
 }
-function splitter(){
-  const players=G.players||[];
-  const draw=()=>{const d=layerTop();d.querySelector('#pl').innerHTML=players.length?players.map((p,i)=>`<button class="chip f on" style="background:var(--v);font-size:26px" data-rm="${i}">${esc(p)} ✕</button>`).join(''):'<span class="mute">ما فيه لاعبين للحين</span>';
-    d.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{players.splice(+b.dataset.rm,1);G.players=players;saveG();draw();focusFirst('#add')})};
-  const d=overlay(`<h2>قسّملي الفرق</h2><p class="mute">أضف أسماء اللاعبين، والتطبيق يوزّعهم على ${ar(G.n)} فرق عشوائيًا</p><div class="chips" id="pl"></div><div class="row gap16"><button class="btn f" id="add" data-auto>إضافة لاعب</button><button class="btn primary f" id="go">وزّع</button><button class="btn f" id="cl">رجوع</button></div><div id="res" class="row gap16"></div>`);
-  draw();
-  d.querySelector('#add').onclick=()=>keyboard('اسم اللاعب','',v=>{if(v&&v.trim()){players.push(v.trim());G.players=players;saveG()}draw();focusFirst('#add')});
-  d.querySelector('#cl').onclick=()=>closeOv(d);
-  d.querySelector('#go').onclick=()=>{if(players.length<G.n){toast('أضف لاعبين أكثر من عدد الفرق');return}SFX.correct();const sh=shuffle(players),out=G.teams.slice(0,G.n).map(()=>[]);sh.forEach((p,i)=>out[i%G.n].push(p));
-    d.querySelector('#res').innerHTML=out.map((l,i)=>`<div class="card" style="padding:14px 20px;border-color:${G.teams[i].color}"><b style="color:${G.teams[i].color};font-size:30px">${esc(G.teams[i].name)}</b><div style="font-size:26px">${l.map(esc).join('، ')}</div></div>`).join('')};
+function renderPlayers(){
+  const P=G.players||(G.players=[]);
+  $('pcount').textContent=P.length?`(${ar(P.length)})`:'';
+  $('pchips').innerHTML=P.length?P.map((p,i)=>{const ti=(G.roster||[]).findIndex(r=>r&&r.includes(p));const c=ti>=0&&ti<G.n?G.teams[ti].color:'';return `<button class="chip f on" data-pi="${i}" style="${c?'background:'+c+';color:#fff':''}">${esc(p)}</button>`}).join(''):'<span class="mute" style="font-size:24px">اضغط «أضف اسم» واكتب أسماء اللاعبين، وبعدين لفّوا العجلة</span>';
+  $('pchips').querySelectorAll('[data-pi]').forEach(b=>b.onclick=()=>{const i=+b.dataset.pi,name=P[i];
+    const d=overlay(`<h2>${esc(name)}</h2><div class="row gap20"><button class="btn f" data-auto id="ed">تعديل الاسم</button><button class="btn f" id="rm" style="background:var(--r);border-color:var(--r);color:#fff">حذف</button><button class="btn f" id="bk">رجوع</button></div>`);
+    d.querySelector('#bk').onclick=()=>closeOv(d);
+    d.querySelector('#rm').onclick=()=>{P.splice(i,1);(G.roster||[]).forEach(r=>{const k=r.indexOf(name);if(k>=0)r.splice(k,1)});saveG();closeOv(d);renderTeams();focusFirst('[data-act="addPlayer"]')};
+    d.querySelector('#ed').onclick=()=>{closeOv(d);keyboard('عدّل الاسم',name,v=>{if(v&&v.trim()){const nv=v.trim().slice(0,18);P[i]=nv;(G.roster||[]).forEach(r=>{const k=r.indexOf(name);if(k>=0)r[k]=nv});saveG()}renderTeams();focusFirst(`[data-pi="${i}"]`)})};
+  });
+}
+function addPlayer(){
+  keyboard('اسم اللاعب','',v=>{const P=G.players||(G.players=[]);
+    if(v&&v.trim()){v.split(/[،,\n]+/).map(x=>x.trim()).filter(Boolean).forEach(x=>{if(!P.includes(x))P.push(x.slice(0,18))});saveG()}
+    renderTeams();focusFirst('[data-act="addPlayer"]')});
+}
+function wheelSplit(){
+  const P=G.players||[];
+  if(P.length<G.n){toast(`أضف ${ar(G.n)} أسماء على الأقل`);return}
+  let left=shuffle(P),rot=0,busy=false;G.roster=G.teams.map(()=>[]);saveG();
+  const cs=['#ff6b35','#16b3a6','#ffc63d','#ff5d8f','#7b61ff','#3d8bff','#3cc46b','#ff9f1c'];
+  const d=overlay(`<h2>عجلة التقسيم</h2><div class="spl"><div><div class="wbox"><div class="ptr"></div><svg class="w" id="whl" viewBox="0 0 200 200"></svg></div><div class="picked" id="pk"></div></div>
+    <div><div class="cols" id="cols"></div><div class="row gap16 mt20"><button class="btn primary f" data-auto id="sp">لف العجلة</button><button class="btn f" id="all">وزّع الكل</button><button class="btn f" id="dn">تم</button></div></div></div>`,{closable:true,onClose:()=>{renderTeams();setTimeout(()=>setFocus($('teams').querySelector('[data-act="toCats"]'),true),30)}});
+  const W=d.querySelector('#whl'),cols=d.querySelector('#cols');
+  const drawWheel=()=>{const n=left.length;if(!n){W.innerHTML='<circle cx="100" cy="100" r="96" fill="var(--used)"/><text x="100" y="110" text-anchor="middle" font-size="22" font-weight="800" fill="currentColor">خلصنا!</text>';return}
+    let h='';const step=360/n;
+    left.forEach((p,i)=>{const a=(i*step-90)*Math.PI/180,b=((i+1)*step-90)*Math.PI/180,mid=(i+.5)*step-90;
+      h+=n===1?`<circle cx="100" cy="100" r="96" fill="${cs[i%8]}"/>`:`<path d="M100 100L${100+96*Math.cos(a)} ${100+96*Math.sin(a)}A96 96 0 ${step>180?1:0} 1 ${100+96*Math.cos(b)} ${100+96*Math.sin(b)}Z" fill="${cs[i%8]}" stroke="#fff" stroke-width="1.5"/>`;
+      const fs=Math.max(7,Math.min(15,100/n+5));h+=`<text transform="rotate(${mid} 100 100)" x="${n===1?100:142}" y="${100+fs/3}" text-anchor="middle" font-size="${fs}" font-weight="800" fill="#fff" style="paint-order:stroke" stroke="rgba(0,0,0,.25)" stroke-width="1.5">${esc(p.length>8?p.slice(0,8)+'…':p)}</text>`});
+    W.innerHTML=h+'<circle cx="100" cy="100" r="16" fill="#fff"/>'};
+  const drawCols=()=>{cols.style.gridTemplateColumns=G.n>2?'1fr 1fr':'1fr';cols.innerHTML=G.teams.slice(0,G.n).map((t,i)=>`<div class="col" style="border-color:${t.color}"><b style="color:${t.color}">${esc(t.name)}</b><div>${G.roster[i].map(esc).join('، ')||'<span class="mute">—</span>'}</div></div>`).join('')};
+  drawWheel();drawCols();
+  const spinOnce=(fast,cb)=>{if(busy||!left.length)return;busy=true;const n=left.length,i=Math.floor(Math.random()*n),step=360/n;
+    // segment i centre must land under the pointer (top)
+    const target=360-((i+.5)*step);rot+=(fast?720:1440)+((target-rot%360)+360)%360;
+    W.style.transition=`transform ${fast?1.1:2.6}s cubic-bezier(.17,.67,.2,1)`;W.style.transform=`rotate(${rot}deg)`;SFX.move();
+    setTimeout(()=>{const name=left[i];const sizes=G.roster.slice(0,G.n).map(r=>r.length),min=Math.min(...sizes);
+      const cand=sizes.map((s,k)=>s===min?k:-1).filter(k=>k>=0);const ti=cand[Math.floor(Math.random()*cand.length)];
+      G.roster[ti].push(name);left.splice(i,1);saveG();SFX.correct();
+      const pk=d.querySelector('#pk');pk.innerHTML=`<span style="color:${G.teams[ti].color}">${esc(name)} ← ${esc(G.teams[ti].name)}</span>`;
+      W.style.transition='none';rot=0;W.style.transform='rotate(0deg)';drawWheel();drawCols();busy=false;
+      if(!left.length){d.querySelector('#sp').textContent='خلصنا ✓';setFocus(d.querySelector('#dn'),true)}
+      if(cb)cb()},fast?1150:2650)};
+  d.querySelector('#sp').onclick=()=>spinOnce(false);
+  d.querySelector('#all').onclick=()=>{const go=()=>{if(left.length)spinOnce(true,()=>setTimeout(go,350))};go()};
+  d.querySelector('#dn').onclick=()=>closeOv(d);
 }
 
 /* ---------------- categories ---------------- */
